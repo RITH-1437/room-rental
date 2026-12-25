@@ -1,6 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import type { Paginated, Tenant } from '@room-rental/shared';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { TenantInputDto } from './dto/tenant-input.dto.js';
 import { TenantsService } from './tenants.service.js';
 
 @Controller('tenants')
@@ -10,5 +11,15 @@ export class TenantsController {
   @Get()
   findAll(@Query() query: PaginationQueryDto): Promise<Paginated<Tenant>> {
     return this.tenantsService.findAll(query);
+  }
+
+  @Post()
+  create(@Body() input: TenantInputDto): Promise<Tenant> {
+    return this.tenantsService.create(input);
+  }
+
+  @Put(':id')
+  replace(@Param('id', ParseIntPipe) id: number, @Body() input: TenantInputDto): Promise<Tenant> {
+    return this.tenantsService.replace(id, input);
   }
 }

@@ -1,48 +1,70 @@
+import type { ReactNode } from 'react';
+import { InboxEmptyIcon } from '@/components/ui/icons';
 import type { Column } from '@/types';
 
 interface DataTableProps<T extends { id: number }> {
   columns: Column<T>[];
   rows: T[];
   emptyMessage: string;
+  /** Shown at the end of each row. */
+  rowAction?: (row: T) => ReactNode;
 }
 
 export function DataTable<T extends { id: number }>({
   columns,
   rows,
   emptyMessage,
+  rowAction,
 }: DataTableProps<T>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-200 text-slate-600">
-          <tr>
-            {columns.map(({ key, header }) => (
-              <th key={key} scope="col" className="px-4 py-3 font-medium">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 ? (
+    <div className="animate-fade-in-up stagger-1 overflow-hidden rounded-xl border border-neutral-200/85 bg-white shadow-[var(--shadow-subtle)]">
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-neutral-200/80 bg-neutral-50/70 text-xs font-medium text-neutral-500">
             <tr>
-              <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-600">
-                {emptyMessage}
-              </td>
+              {columns.map(({ key, header }) => (
+                <th key={key} scope="col" className="px-5 py-3 whitespace-nowrap">
+                  {header}
+                </th>
+              ))}
+              {rowAction && (
+                <th scope="col" className="px-5 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
+              )}
             </tr>
-          ) : (
-            rows.map((row) => (
-              <tr key={row.id} className="border-b border-slate-100 last:border-0">
-                {columns.map(({ key, render }) => (
-                  <td key={key} className="px-4 py-3">
-                    {render ? render(row) : String(row[key] ?? '–')}
-                  </td>
-                ))}
+          </thead>
+          <tbody className="divide-y divide-neutral-100">
+            {rows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={columns.length + (rowAction ? 1 : 0)}
+                  className="px-6 py-16 text-center"
+                >
+                  <div className="flex flex-col items-center gap-2.5 text-neutral-400">
+                    <InboxEmptyIcon className="h-6 w-6" />
+                    <p className="text-sm text-neutral-500">{emptyMessage}</p>
+                  </div>
+                </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id} className="transition-colors duration-150 hover:bg-neutral-50/80">
+                  {columns.map(({ key, render }) => (
+                    <td
+                      key={key}
+                      className="tabular-nums px-5 py-3.5 whitespace-nowrap text-neutral-800"
+                    >
+                      {render ? render(row) : String(row[key] ?? '–')}
+                    </td>
+                  ))}
+                  {rowAction && <td className="px-5 py-2 text-right">{rowAction(row)}</td>}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

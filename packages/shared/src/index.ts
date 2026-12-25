@@ -62,13 +62,20 @@ export interface Property {
   address: string;
 }
 
+/** Body for creating or replacing a property. The signed-in owner becomes its owner. */
+export type PropertyInput = Omit<Property, 'id' | 'ownerId'>;
+
 export interface Room {
   id: number;
   propertyId: number;
+  propertyName: string;
   roomNumber: string;
   monthlyRent: Decimal;
   status: RoomStatus;
 }
+
+/** Body for creating or replacing a room. */
+export type RoomInput = Omit<Room, 'id' | 'propertyName'>;
 
 export interface Tenant {
   id: number;
@@ -78,10 +85,15 @@ export interface Tenant {
   idNumber: string | null;
 }
 
+/** Body for creating or replacing a tenant. */
+export type TenantInput = Omit<Tenant, 'id'>;
+
 export interface Lease {
   id: number;
   roomId: number;
+  roomNumber: string;
   tenantId: number;
+  tenantName: string;
   startDate: DateString;
   endDate: DateString | null;
   monthlyRent: Decimal;
@@ -92,6 +104,7 @@ export interface Lease {
 export interface Meter {
   id: number;
   roomId: number;
+  roomNumber: string;
   type: MeterType;
   serialNumber: string | null;
   unitPrice: Decimal;
@@ -127,6 +140,7 @@ export interface InvoiceItem {
 export interface Payment {
   id: number;
   invoiceId: number;
+  invoiceNumber: string;
   amount: Decimal;
   method: PaymentMethod;
   reference: string | null;

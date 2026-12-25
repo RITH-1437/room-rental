@@ -1,11 +1,18 @@
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import type { Expense, Paginated } from '@room-rental/shared';
+import { Repository } from 'typeorm';
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { paginate } from '../../common/pagination.js';
+import { ExpenseEntity } from './expense.entity.js';
 
 @Injectable()
 export class ExpensesService {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- V1 placeholder
-  async findAll(_query: PaginationQueryDto): Promise<Paginated<Expense>> {
-    throw new NotImplementedException();
+  constructor(
+    @InjectRepository(ExpenseEntity) private readonly expenses: Repository<ExpenseEntity>,
+  ) {}
+
+  findAll(query: PaginationQueryDto): Promise<Paginated<Expense>> {
+    return paginate(this.expenses, query, { order: { expenseDate: 'DESC', id: 'DESC' } });
   }
 }

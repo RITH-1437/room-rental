@@ -84,7 +84,7 @@ leaves the data alone.
 
 ## Status
 
-This is the V1 skeleton. Every API service throws `501 Not Implemented`, and the web pages show
-empty states. Every API route except `POST /api/auth/login` requires a bearer token.
+Login, the lists and the dashboard read from the database. Properties, rooms and tenants
+can be added and edited in the app; the rest is read-only. Every API route except `POST /api/auth/login` requires a bearer token.
 
 When a migration changes an ENUM, change it in `packages/shared/src/index.ts` too.
