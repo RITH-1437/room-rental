@@ -1,7 +1,7 @@
 'use client';
 
 import { ResourceTable } from '@/components/tables/resource-table';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/ui/badge';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import type { Column, Payment } from '@/types';
 
@@ -15,15 +15,7 @@ const columns: Column<Payment>[] = [
   {
     key: 'method',
     header: 'Method',
-    render: (row) => (
-      <Badge variant="neutral">
-        {row.method
-          .toLowerCase()
-          .split('_')
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(' ')}
-      </Badge>
-    ),
+    render: (row) => <StatusBadge status={row.method} dot={false} />,
   },
   {
     key: 'paidAt',

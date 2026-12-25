@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { type ComponentType, type SVGProps, useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import {
   BrandMarkIcon,
   BuildingIcon,
@@ -12,12 +13,15 @@ import {
   FileContractIcon,
   GaugeIcon,
   LogInIcon,
+  LogOutIcon,
   MenuIcon,
   OverviewIcon,
   ReceiptIcon,
   UsersIcon,
   WalletIcon,
 } from '@/components/ui/icons';
+import { logout } from '@/lib/auth';
+import { useSessionUser } from '@/lib/use-session-user';
 import type { NavItem } from '@/types';
 
 interface NavEntry extends NavItem {
@@ -41,7 +45,15 @@ const billingItems: NavEntry[] = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const user = useSessionUser();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  function handleSignOut() {
+    logout();
+    setMobileOpen(false);
+    router.replace('/login');
+  }
 
   const renderLinks = (entries: NavEntry[]) => (
     <ul className="space-y-0.5">
@@ -103,14 +115,38 @@ export function Sidebar() {
       </nav>
 
       <div className="border-t border-neutral-100 p-2.5">
-        <Link
-          href="/login"
-          onClick={() => setMobileOpen(false)}
-          className="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] text-neutral-600 transition-colors duration-150 hover:bg-neutral-50 hover:text-neutral-950"
-        >
-          <LogInIcon className="h-4 w-4 text-neutral-400 transition-colors group-hover:text-neutral-700" />
-          <span>Sign in</span>
-        </Link>
+        {user ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 px-3 pt-1">
+              <span
+                title={user.email}
+                className="min-w-0 truncate text-xs font-medium text-neutral-700"
+              >
+                {user.email}
+              </span>
+              <Badge variant="neutral" className="shrink-0 text-[10px] uppercase tracking-wide">
+                {user.role.toLowerCase()}
+              </Badge>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] text-neutral-600 transition-colors duration-150 hover:bg-neutral-50 hover:text-neutral-950"
+            >
+              <LogOutIcon className="h-4 w-4 text-neutral-400 transition-colors group-hover:text-neutral-700" />
+              <span>Sign out</span>
+            </button>
+          </div>
+        ) : (
+          <Link
+            href="/login"
+            onClick={() => setMobileOpen(false)}
+            className="group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13.5px] text-neutral-600 transition-colors duration-150 hover:bg-neutral-50 hover:text-neutral-950"
+          >
+            <LogInIcon className="h-4 w-4 text-neutral-400 transition-colors group-hover:text-neutral-700" />
+            <span>Sign in</span>
+          </Link>
+        )}
       </div>
     </div>
   );

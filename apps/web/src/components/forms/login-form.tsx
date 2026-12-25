@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { type SubmitEvent, useState } from 'react';
+import { type SubmitEvent, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   AlertCircleIcon,
@@ -11,7 +11,7 @@ import {
   MailIcon,
   SpinnerIcon,
 } from '@/components/ui/icons';
-import { login } from '@/lib/auth';
+import { getAccessToken, login } from '@/lib/auth';
 
 const inputClass =
   'w-full rounded-lg border border-neutral-200 bg-white py-2.5 pl-9 pr-3 text-sm text-neutral-950 placeholder:text-neutral-400 transition-all duration-150 focus:border-neutral-900 focus:ring-4 focus:ring-neutral-900/10 focus:outline-none';
@@ -21,6 +21,12 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (getAccessToken()) {
+      router.replace('/');
+    }
+  }, [router]);
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

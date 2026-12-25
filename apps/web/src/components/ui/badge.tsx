@@ -47,28 +47,40 @@ const statusMap: Record<string, BadgeVariant> = {
   paid: 'success',
   occupied: 'accent',
   issued: 'accent',
+  water: 'accent',
   pending: 'warning',
   maintenance: 'warning',
   partial: 'warning',
   partially_paid: 'warning',
+  electricity: 'warning',
   draft: 'neutral',
   ended: 'neutral',
+  cash: 'neutral',
+  bank_transfer: 'neutral',
+  card: 'neutral',
+  e_wallet: 'neutral',
   terminated: 'danger',
   overdue: 'danger',
   cancelled: 'danger',
   void: 'danger',
 };
 
-export function StatusBadge({ status }: { status: string }) {
+const labelOverrides: Record<string, string> = {
+  e_wallet: 'E-Wallet',
+};
+
+export function StatusBadge({ status, dot = true }: { status: string; dot?: boolean }) {
   const normalized = status.toLowerCase();
   const variant = statusMap[normalized] ?? 'neutral';
-  const label = normalized
-    .split('_')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  const label =
+    labelOverrides[normalized] ??
+    normalized
+      .split('_')
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
 
   return (
-    <Badge variant={variant} dot>
+    <Badge variant={variant} dot={dot}>
       {label}
     </Badge>
   );

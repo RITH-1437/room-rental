@@ -7,9 +7,9 @@ if (process.env.NODE_ENV === 'production') {
 
 await dataSource.initialize();
 try {
-  const users: unknown[] = await dataSource.query('SELECT id FROM users LIMIT 1');
-  if (users.length > 0) {
-    console.log('Skipped: the database already has users.');
+  const properties: unknown[] = await dataSource.query('SELECT id FROM properties LIMIT 1');
+  if (properties.length > 0) {
+    console.log('Skipped: the database already has sample data.');
   } else {
     await dataSource.query(await readSqlFile('seed.sql'));
     console.log('Sample data loaded.');

@@ -1,7 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import type { AuthTokens, JwtPayload, LoginRequest } from '@room-rental/shared';
+import type { AuthTokens, JwtPayload, LoginRequest, User } from '@room-rental/shared';
 import { compare } from 'bcryptjs';
 import type { Env } from '../../config/env.validation.js';
 import { UsersService } from '../users/users.service.js';
@@ -22,6 +22,33 @@ export class AuthService {
     const matches = await compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
     if (!user || !matches) throw new UnauthorizedException('Wrong email or password');
 
+    return this.issueTokens(user);
+  }
+
+  async refresh(refreshToken: string): Promise<AuthTokens> {
+    let payload: JwtPayload;
+    try {
+      payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
+        secret: this.config.get('JWT_REFRESH_SECRET', { infer: true }),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    const userId = Number(payload.sub);
+    const user = Number.isInteger(userId) ? await this.users.findActiveById(userId) : null;
+    if (!user) throw new UnauthorizedException('User not found or inactive');
+
+    return this.issueTokens(user);
+  }
+
+  async getProfile(userId: number): Promise<User> {
+    const user = Number.isInteger(userId) ? await this.users.findActiveById(userId) : null;
+    if (!user) throw new UnauthorizedException('User not found or inactive');
+    return user;
+  }
+
+  private async issueTokens(user: Pick<User, 'id' | 'email' | 'role'>): Promise<AuthTokens> {
     const payload: JwtPayload = { sub: String(user.id), email: user.email, role: user.role };
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(payload),

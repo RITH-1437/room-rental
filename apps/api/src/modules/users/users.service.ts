@@ -14,6 +14,10 @@ export class UsersService {
     return paginate(this.users, query, { order: { id: 'ASC' } });
   }
 
+  findActiveById(id: number): Promise<User | null> {
+    return this.users.findOneBy({ id, isActive: true });
+  }
+
   /** Includes the password hash, for checking a login. */
   findForLogin(email: string): Promise<UserEntity | null> {
     return this.users.findOne({

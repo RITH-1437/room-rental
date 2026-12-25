@@ -9,24 +9,24 @@ export class ReportsService {
   constructor(private readonly dataSource: DataSource) {}
 
   async getDashboard(): Promise<DashboardSummary> {
-    // Months start at midnight in the server's timezone.
+    // Months start at midnight UTC to align with the database connection timezone ('Z').
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
     const [summary] = await this.dataSource.query<[Record<keyof DashboardSummary, string>]>(
       `SELECT
         (SELECT COUNT(*) FROM rooms) AS totalRooms,
         (SELECT COUNT(*) FROM rooms WHERE status = ?) AS occupiedRooms,
         (SELECT COUNT(*) FROM leases WHERE status = ?) AS activeLeases,
-        (SELECT COALESCE(SUM(i.total_amount - COALESCE(p.paid, 0)), 0)
+        (SELECT CAST(COALESCE(SUM(GREATEST(i.total_amount - COALESCE(p.paid, 0), 0)), 0) AS DECIMAL(12, 2))
           FROM invoices i
           LEFT JOIN (SELECT invoice_id, SUM(amount) AS paid FROM payments GROUP BY invoice_id) p
             ON p.invoice_id = i.id
           WHERE i.status IN (?)) AS outstandingAmount,
-        (SELECT COALESCE(SUM(amount), 0) FROM payments
+        (SELECT CAST(COALESCE(SUM(amount), 0) AS DECIMAL(12, 2)) FROM payments
           WHERE paid_at >= ? AND paid_at < ?) AS collectedThisMonth,
-        (SELECT COALESCE(SUM(amount), 0) FROM expenses
+        (SELECT CAST(COALESCE(SUM(amount), 0) AS DECIMAL(12, 2)) FROM expenses
           WHERE expense_date >= ? AND expense_date < ?) AS expensesThisMonth`,
       [
         RoomStatus.OCCUPIED,
@@ -34,8 +34,8 @@ export class ReportsService {
         UNPAID_STATUSES,
         monthStart,
         nextMonthStart,
-        toDateString(monthStart),
-        toDateString(nextMonthStart),
+        toUtcDateString(monthStart),
+        toUtcDateString(nextMonthStart),
       ],
     );
     // The driver returns COUNT as a string. Money stays a string on purpose.
@@ -48,9 +48,9 @@ export class ReportsService {
   }
 }
 
-/** The local calendar date as YYYY-MM-DD. */
-function toDateString(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+/** The UTC calendar date as YYYY-MM-DD. */
+function toUtcDateString(date: Date): string {
+  const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(date.getUTCDate()).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${month}-${day}`;
 }
