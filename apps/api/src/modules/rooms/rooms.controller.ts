@@ -1,0 +1,14 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import type { Paginated, Room } from '@room-rental/shared';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { RoomsService } from './rooms.service.js';
+
+@Controller('rooms')
+export class RoomsController {
+  constructor(private readonly roomsService: RoomsService) {}
+
+  @Get()
+  findAll(@Query() query: PaginationQueryDto): Promise<Paginated<Room>> {
+    return this.roomsService.findAll(query);
+  }
+}
