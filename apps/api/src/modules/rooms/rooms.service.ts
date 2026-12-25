@@ -5,16 +5,26 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import type { Paginated, Room, RoomInput } from '@room-rental/shared';
-import { Repository } from 'typeorm';
+import {
+  LeaseStatus,
+  type Paginated,
+  type Room,
+  type RoomInput,
+  RoomStatus,
+} from '@room-rental/shared';
+import { DataSource, Repository } from 'typeorm';
 import { isDuplicateError, isMissingReferenceError } from '../../common/database-errors.js';
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import { paginate } from '../../common/pagination.js';
+import { LeaseEntity } from '../leases/lease.entity.js';
 import { RoomEntity } from './room.entity.js';
 
 @Injectable()
 export class RoomsService {
-  constructor(@InjectRepository(RoomEntity) private readonly rooms: Repository<RoomEntity>) {}
+  constructor(
+    @InjectRepository(RoomEntity) private readonly rooms: Repository<RoomEntity>,
+    private readonly dataSource: DataSource,
+  ) {}
 
   async findAll(query: PaginationQueryDto): Promise<Paginated<Room>> {
     const result = await paginate(this.rooms, query, {
@@ -30,7 +40,25 @@ export class RoomsService {
   }
 
   async replace(id: number, input: RoomInput): Promise<Room> {
-    if (!(await this.rooms.existsBy({ id }))) throw new NotFoundException('Room not found');
+    const existing = await this.rooms.findOneBy({ id });
+    if (!existing) throw new NotFoundException('Room not found');
+
+    if (input.status !== RoomStatus.OCCUPIED || input.propertyId !== existing.propertyId) {
+      const hasActiveLease = await this.dataSource
+        .getRepository(LeaseEntity)
+        .existsBy({ roomId: id, status: LeaseStatus.ACTIVE });
+      if (hasActiveLease) {
+        if (input.status !== RoomStatus.OCCUPIED) {
+          throw new ConflictException(
+            'Cannot change room status away from OCCUPIED while an active lease exists',
+          );
+        }
+        throw new ConflictException(
+          'Cannot move a room to another property while an active lease exists',
+        );
+      }
+    }
+
     await this.save(this.rooms.create({ ...input, id }));
     return this.findOne(id);
   }

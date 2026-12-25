@@ -24,9 +24,10 @@ export class PropertiesController {
   @Roles(Role.OWNER)
   @Put(':id')
   replace(
+    @CurrentUser() user: JwtPayload,
     @Param('id', ParseIntPipe) id: number,
     @Body() input: PropertyInputDto,
   ): Promise<Property> {
-    return this.propertiesService.replace(id, input);
+    return this.propertiesService.replace(id, input, Number(user.sub));
   }
 }

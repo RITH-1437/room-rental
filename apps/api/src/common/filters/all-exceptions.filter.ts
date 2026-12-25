@@ -35,7 +35,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
 function messageOf(exception: HttpException): string | string[] {
   const response = exception.getResponse();
-  if (typeof response === 'object' && 'message' in response) {
+  if (typeof response === 'object' && response !== null && 'message' in response) {
     return response.message as string | string[];
   }
   return exception.message;

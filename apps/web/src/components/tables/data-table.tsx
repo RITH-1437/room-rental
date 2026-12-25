@@ -6,14 +6,22 @@ interface DataTableProps<T extends { id: number }> {
   columns: Column<T>[];
   rows: T[];
   emptyMessage: string;
+  /** Dims the table body subtly while a new page is loading. */
+  isLoading?: boolean;
   /** Shown at the end of each row. */
   rowAction?: (row: T) => ReactNode;
+}
+
+function formatCellValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '–';
+  return String(value);
 }
 
 export function DataTable<T extends { id: number }>({
   columns,
   rows,
   emptyMessage,
+  isLoading = false,
   rowAction,
 }: DataTableProps<T>) {
   return (
@@ -34,7 +42,11 @@ export function DataTable<T extends { id: number }>({
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-100">
+          <tbody
+            className={`divide-y divide-neutral-100 transition-opacity duration-150 ${
+              isLoading && rows.length > 0 ? 'opacity-60' : 'opacity-100'
+            }`}
+          >
             {rows.length === 0 ? (
               <tr>
                 <td
@@ -55,7 +67,7 @@ export function DataTable<T extends { id: number }>({
                       key={key}
                       className="tabular-nums px-5 py-3.5 whitespace-nowrap text-neutral-800"
                     >
-                      {render ? render(row) : String(row[key] ?? '–')}
+                      {render ? render(row) : formatCellValue(row[key])}
                     </td>
                   ))}
                   {rowAction && <td className="px-5 py-2 text-right">{rowAction(row)}</td>}

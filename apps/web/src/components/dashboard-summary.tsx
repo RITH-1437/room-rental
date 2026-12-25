@@ -1,16 +1,18 @@
 'use client';
 
 import type { ComponentType, SVGProps } from 'react';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ErrorMessage } from '@/components/ui/error-message';
 import {
   AlertCircleIcon,
   DoorIcon,
   FileContractIcon,
   KeyIcon,
+  RefreshIcon,
   TrendingDownIcon,
   TrendingUpIcon,
 } from '@/components/ui/icons';
-import { ErrorMessage } from '@/components/ui/error-message';
 import { formatMoney } from '@/lib/format';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { DashboardSummary as Summary } from '@/types';
@@ -67,9 +69,19 @@ const kpis: KpiItem[] = [
 ];
 
 export function DashboardSummary() {
-  const { data, error } = useApiQuery<Summary>('/reports/dashboard');
+  const { data, error, reload } = useApiQuery<Summary>('/reports/dashboard');
 
-  if (error) return <ErrorMessage>Could not load data: {error}</ErrorMessage>;
+  if (error) {
+    return (
+      <div className="space-y-3">
+        <ErrorMessage>Could not load data: {error}</ErrorMessage>
+        <Button variant="secondary" size="sm" onClick={reload}>
+          <RefreshIcon className="h-3.5 w-3.5" />
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <dl className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">

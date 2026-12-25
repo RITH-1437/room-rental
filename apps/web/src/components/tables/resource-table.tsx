@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { DataTable } from '@/components/tables/data-table';
 import { Button } from '@/components/ui/button';
 import { ErrorMessage } from '@/components/ui/error-message';
+import { RefreshIcon } from '@/components/ui/icons';
 import { useApiQuery } from '@/lib/use-api-query';
 import type { Column, Paginated } from '@/types';
 
@@ -31,7 +32,7 @@ export function ResourceTable<T extends { id: number }>({
   const [page, setPage] = useState(1);
   // The row being edited, null while adding one, undefined while the form is closed.
   const [editing, setEditing] = useState<T | null | undefined>(undefined);
-  const { data, error, reload } = useApiQuery<Paginated<T>>(
+  const { data, error, isLoading, reload } = useApiQuery<Paginated<T>>(
     `${path}?page=${page}&pageSize=${PAGE_SIZE}`,
   );
 
@@ -50,12 +51,19 @@ export function ResourceTable<T extends { id: number }>({
         }
       />
       {error ? (
-        <ErrorMessage>Could not load data: {error}</ErrorMessage>
+        <div className="space-y-3">
+          <ErrorMessage>Could not load data: {error}</ErrorMessage>
+          <Button variant="secondary" size="sm" onClick={reload}>
+            <RefreshIcon className="h-3.5 w-3.5" />
+            Retry
+          </Button>
+        </div>
       ) : (
         <DataTable<T>
           columns={columns}
           rows={data?.items ?? []}
           emptyMessage={data ? emptyMessage : 'Loading…'}
+          isLoading={isLoading}
           rowAction={
             form &&
             ((row) => (
@@ -74,16 +82,18 @@ export function ResourceTable<T extends { id: number }>({
           <Button
             variant="secondary"
             size="sm"
-            disabled={!data || page <= 1}
+            disabled={isLoading || !data || page <= 1}
             onClick={() => setPage(page - 1)}
           >
             Previous
           </Button>
-          <span>{data ? `Page ${page} of ${pageCount}` : `Page ${page}`}</span>
+          <span className="tabular-nums">
+            {data ? `Page ${page} of ${pageCount}` : `Page ${page}`}
+          </span>
           <Button
             variant="secondary"
             size="sm"
-            disabled={!data || page >= pageCount}
+            disabled={isLoading || !data || page >= pageCount}
             onClick={() => setPage(page + 1)}
           >
             Next
