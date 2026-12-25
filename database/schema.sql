@@ -1,5 +1,6 @@
 -- Room Rental Management System: V1 schema (MySQL 8.0.16+)
--- Source of truth for the database. The ORM never alters tables.
+-- Frozen baseline: the InitialSchema migration runs this file. Do not edit it once applied;
+-- add a migration instead (see README).
 -- ENUM values must match packages/shared/src/index.ts.
 
 CREATE DATABASE IF NOT EXISTS room_rental

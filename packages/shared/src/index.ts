@@ -1,4 +1,4 @@
-// Enum values must match the MySQL ENUM columns in database/schema.sql.
+// Enum values must match the MySQL ENUM columns (database/schema.sql plus later migrations).
 
 export enum Role {
   OWNER = 'OWNER',
