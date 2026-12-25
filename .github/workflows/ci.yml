@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, format, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm exec prettier --check .
+      - run: pnpm build
+
+  database:
+    name: Migrations and API start
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Create .env with throwaway secrets
+        run: |
+          sed -e "s/^JWT_ACCESS_SECRET=.*/JWT_ACCESS_SECRET=$(openssl rand -hex 48)/" \
+              -e "s/^JWT_REFRESH_SECRET=.*/JWT_REFRESH_SECRET=$(openssl rand -hex 48)/" \
+              .env.example > .env
+
+      # MySQL 8 ships with the runner; root's password there is "root".
+      - name: Start MySQL and create the database
+        run: |
+          sudo systemctl start mysql.service
+          node database/setup.mjs | mysql -u root -proot
+
+      - run: pnpm --filter @room-rental/shared build
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+
+      - name: Start the API and check that it answers
+        run: |
+          node apps/api/dist/main.js &
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --retry 20 --retry-delay 1 --retry-connrefused http://localhost:4000/api/rooms)
+          echo "GET /api/rooms without a token: $status"
+          test "$status" = 401
